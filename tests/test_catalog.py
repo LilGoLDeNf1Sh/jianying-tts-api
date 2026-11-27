@@ -46,10 +46,36 @@ def test_resolves_by_name_or_speaker_id():
         assert catalog.resolve('speaker-c', bridge)['name'] == '普通音色'
 
 
-def test_rejects_vip_voice_for_non_member():
+def test_vip_voice_not_rejected_locally():
+    """isVip 只作标识：权限由剪映任务接口判定，不在本地提前拒绝。"""
     with factory()() as bridge:
-        with pytest.raises(VoiceUnavailable):
-            VoiceCatalog(factory()).resolve('会员音色', bridge)
+        selected = VoiceCatalog(factory()).resolve('会员音色', bridge)
+    assert selected['speakerId'] == 'speaker-b'
+    assert selected['isVip'] is True
+
+
+def test_unsupported_voice_excluded_from_catalog():
+    """supported=False 的音色在同步阶段即被排除，调用时得到 404 而非本地 403。"""
+    class UnsupportedBridge(FakeBridge):
+        def _jsb(self, method, params):
+            if method == 'getToneCategories':
+                return {'tabs': [{'id': '1', 'key': 'all', 'name': '全部'}]}
+            if params.get('categoryId'):
+                return {'resources': [{
+                    'name': '停用音色', 'speakerId': 'speaker-x', 'effectId': 'effect-x',
+                    'supported': False, 'isClone': False,
+                }], 'hasMore': False}
+            return {'resources': [], 'hasMore': False}
+
+    @contextmanager
+    def make():
+        yield UnsupportedBridge()
+
+    catalog = VoiceCatalog(make)
+    assert catalog.list_voices() == []
+    with make() as bridge:
+        with pytest.raises(VoiceNotFound):
+            catalog.resolve('停用音色', bridge)
 
 
 def test_allows_vip_voice_for_member():

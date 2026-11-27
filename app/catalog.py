@@ -89,8 +89,7 @@ class VoiceCatalog:
             raise VoiceNotFound('该音色缺少合成所需参数。')
         if selected.get('supported') is False:
             raise VoiceUnavailable('当前版本不支持该音色。')
-        if selected.get('isVip'):
-            user = bridge._jsb('getUserSubcriptionInfo', {}).get('user_info', {})
-            if not any(user.get(k) for k in ('is_vip', 'is_svip', 'is_ultra')):
-                raise VoiceUnavailable('该音色需要会员；当前账号没有可用会员权限。')
+        # 不再根据 isVip 和 getUserSubcriptionInfo 提前拒绝合成。
+        # 部分账号的会员权益由具体任务接口判断，会员资料接口可能返回 False，
+        # 提前拦截会误拒实际可用的会员音色。isVip 仅用于界面标识。
         return selected

@@ -51,7 +51,14 @@ class Synthesizer:
                 if state == 'succeed':
                     break
                 if state not in ('queuing', 'processing'):
-                    raise UpstreamError('剪映合成任务失败，请检查文本和音色权限。')
+                    # 保留上游真实状态和结果，避免所有失败都被误报为权限问题。
+                    result_preview = task.get('result', task.get('payload', {}))
+                    if isinstance(result_preview, str):
+                        result_preview = result_preview[:500]
+                    detail = json.dumps(result_preview, ensure_ascii=False)[:500]
+                    raise UpstreamError(
+                        f'剪映合成任务失败（status={state}，failed_node={task.get("failed_node_key", "")}）：{detail}'
+                    )
                 if time.monotonic() >= deadline:
                     raise UpstreamError('合成超过等待时限；任务可能仍在客户端处理，请勿重复提交。')
                 time.sleep(self.poll_interval)

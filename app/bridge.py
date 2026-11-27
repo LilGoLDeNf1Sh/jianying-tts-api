@@ -1,6 +1,7 @@
 """Jianying loopback bridge; credentials remain in memory and are never logged."""
 import http.client
 import json
+import os
 import tempfile
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -10,6 +11,7 @@ from .errors import BridgeUnavailable, UpstreamError
 
 class JianyingBridge:
     def __init__(self, discovery_path=None, timeout=20):
+        discovery_path = discovery_path or os.getenv('JY_BRIDGE_DISCOVERY_PATH')
         self.discovery_path = Path(discovery_path) if discovery_path else Path(tempfile.gettempdir()) / 'infinite-canvas-native-bridge.json'
         self.timeout = timeout
         self._session = None

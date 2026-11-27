@@ -9,6 +9,8 @@ __pycache__/
 .test-tmp/
 pytest-cache-files-*/
 output/*.tmp
+output/*.mp3
+inspect_tts_result.py
 permission-recovery/
 .github-device.png
 .gh-login-*.txt
